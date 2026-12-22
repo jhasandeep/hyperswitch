@@ -1,0 +1,7 @@
+# Overlay for docker-compose.yml: run the router built from this fork (with cost-aware routing and
+# the dummy test connectors) instead of the upstream image. Built and published by
+# .github/workflows/cost-routing.yml; build it yourself with `make demo-build`.
+services:
+  hyperswitch-server:
+    image: ${COST_ROUTING_IMAGE:-ghcr.io/jhasandeep/hyperswitch-router:cost-routing}
+    pull_policy: ${COST_ROUTING_PULL_POLICY:-always}

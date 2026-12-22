@@ -73,6 +73,23 @@ impl DecisionTrace {
     pub fn chosen(&self) -> Option<&str> {
         self.candidates.first().map(|c| c.connector.as_str())
     }
+
+    /// Re-order `items` (the same list that was passed to [`decide`]) to match this decision.
+    ///
+    /// If the trace does not describe `items` (different length, or an index out of range) the
+    /// input is returned untouched: failing to optimise must never lose a connector.
+    pub fn apply<T: Clone>(&self, items: Vec<T>) -> Vec<T> {
+        let reordered: Vec<T> = self
+            .candidates
+            .iter()
+            .filter_map(|c| items.get(c.original_index).cloned())
+            .collect();
+        if reordered.len() == items.len() {
+            reordered
+        } else {
+            items
+        }
+    }
 }
 
 /// Re-order `connectors` (current priority order) for `ctx`.

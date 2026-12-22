@@ -1,0 +1,59 @@
+name: cost-routing
+
+# Verifies the cost-aware routing fork and publishes the demo router image used by `make demo`.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 10
+
+jobs:
+  test:
+    name: cost_routing tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test -p cost_routing --locked
+
+  check-router:
+    name: router type-check (v1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: system dependencies
+        run: sudo apt-get update && sudo apt-get install -y libpq-dev libssl-dev pkg-config protobuf-compiler
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check -p router --locked --no-default-features --features "release,v1,dummy_connector"
+
+  image:
+    name: publish router image
+    needs: [test, check-router]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/hyperswitch-router:cost-routing
+          build-args: |
+            EXTRA_FEATURES=--features dummy_connector
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

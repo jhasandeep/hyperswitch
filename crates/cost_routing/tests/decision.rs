@@ -231,6 +231,17 @@ fn order_is_always_a_permutation_of_the_input() {
 }
 
 #[test]
+fn apply_reorders_arbitrary_items_and_never_loses_one() {
+    let cfg = config(vec![rule("stripe", 290, 30), rule("adyen", 250, 10)], &[]);
+    let trace = decide(&cfg, &usd(10_000), &["stripe", "adyen"]);
+
+    assert_eq!(trace.apply(vec!["S", "A"]), ["A", "S"]);
+    // a list of a different length than the one decided on is returned unchanged
+    assert_eq!(trace.apply(vec!["S", "A", "X"]), ["S", "A", "X"]);
+    assert_eq!(trace.apply(vec!["only"]), ["only"]);
+}
+
+#[test]
 fn context_never_retains_more_than_the_bin() {
     let ctx = PaymentContext::new("USD", 100, Some("4111 1111 1111 1111"));
     assert_eq!(ctx.card_bin.as_deref(), Some("411111"));
