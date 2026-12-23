@@ -101,6 +101,8 @@ done
 
 echo
 echo "==> Scenario 2: card testing - 7 different cards from one IP (ip_spray: >6 blocks)"
+# (The dummy connector only approves 4 test cards, so several of these are declined - realistic for card testing;
+#  the gate counts attempts, not outcomes.)
 n=0
 for card in 4242424242424242 5555555555554444 378282246310005 6011111111111117 3530111333300000 5105105105105100 4012888888881881; do
   n=$((n + 1)); pay "different card #$n from the same IP" "$card" "$IP_B"
@@ -114,9 +116,13 @@ expect allowed
 
 echo
 echo "==> decision traces from the router log (newest 6)"
-$COMPOSE logs --no-log-prefix --since 10m hyperswitch-server 2>/dev/null \
-  | sed 's/\x1b\[[0-9;]*m//g' | grep "velocity_gate: decision" | tail -n 6 | cut -c1-700 || \
-  echo "(could not read router logs; run: $COMPOSE logs hyperswitch-server | grep velocity_gate)"
+TRACES=$($COMPOSE logs --no-log-prefix --since 10m hyperswitch-server 2>/dev/null \
+  | sed 's/\x1b\[[0-9;]*m//g' | grep "velocity_gate: decision" | tail -n 6 | cut -c1-700 || true)
+if [ -n "$TRACES" ]; then
+  echo "$TRACES"
+else
+  echo "(no 'velocity_gate: decision' lines found; is the router running the velocity-gate image? try: $COMPOSE logs hyperswitch-server | grep velocity_gate)"
+fi
 
 echo
 if [ "$FAILURES" -eq 0 ]; then
