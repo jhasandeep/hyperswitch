@@ -1,0 +1,17 @@
+[package]
+name = "velocity_gate"
+description = "Velocity-based fraud gate: step up or block when (card, IP, device) attempt counts exceed thresholds"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { version = "1.0.219", features = ["derive"] }
+sha2 = "0.10.9"
+
+[dev-dependencies]
+serde_json = { version = "1.0.140" }
+
+[lints]
+workspace = true
