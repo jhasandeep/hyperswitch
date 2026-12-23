@@ -4,6 +4,7 @@ name: cost-routing
 on:
   push:
     branches: [main]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "Dockerfile", ".github/workflows/cost-routing.yml"]
   workflow_dispatch:
 
 permissions:
