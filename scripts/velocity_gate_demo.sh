@@ -117,7 +117,8 @@ expect allowed
 echo
 echo "==> decision traces from the router log (newest 6)"
 TRACES=$($COMPOSE logs --no-log-prefix --since 10m hyperswitch-server 2>/dev/null \
-  | sed 's/\x1b\[[0-9;]*m//g' | grep "velocity_gate: decision" | tail -n 6 | cut -c1-700 || true)
+  | sed 's/\x1b\[[0-9;]*m//g' | grep "velocity_gate: decision" | tail -n 6 \
+  | while IFS= read -r line; do printf '%s\n' "${line#*\{}" | sed 's/^/{/' | jq -c '{attempt_id, outcome, trace: (.velocity_trace | fromjson? // .velocity_trace)}' 2>/dev/null || true; done || true)
 if [ -n "$TRACES" ]; then
   echo "$TRACES"
 else

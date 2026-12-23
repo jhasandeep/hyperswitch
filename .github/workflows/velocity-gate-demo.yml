@@ -32,6 +32,11 @@ jobs:
         run: |
           docker compose -f docker-compose.yml -f docker-compose.velocity-gate.yml logs --no-log-prefix hyperswitch-server 2>&1 \
             | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-500 | tail -60 | tee router-excerpt.txt
+      - name: full decision traces
+        if: always()
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.velocity-gate.yml logs --no-log-prefix hyperswitch-server 2>&1 \
+            | sed 's/\x1b\[[0-9;]*m//g' | grep "velocity_gate" | tee velocity-traces.txt | cut -c1-1500 | tail -20
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -39,4 +44,5 @@ jobs:
           path: |
             demo-output.txt
             router-excerpt.txt
+            velocity-traces.txt
             migration-output.txt
