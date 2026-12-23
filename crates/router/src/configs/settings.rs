@@ -157,8 +157,6 @@ pub struct Settings<S: SecretState> {
     pub payout_method_filters: ConnectorFilters,
     pub l2_l3_data_config: L2L3DataConfig,
     pub debit_routing_config: DebitRoutingConfig,
-    /// Cheapest-connector-above-a-success-floor ordering; disabled unless configured.
-    pub cost_routing: cost_routing::CostRoutingConfig,
     pub applepay_decrypt_keys: SecretStateContainer<ApplePayDecryptConfig, S>,
     pub paze_decrypt_keys: Option<SecretStateContainer<PazeDecryptConfig, S>>,
     pub google_pay_decrypt_keys: Option<SecretStateContainer<GooglePayDecryptConfig, S>>,

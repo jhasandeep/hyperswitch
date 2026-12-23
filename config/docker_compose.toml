@@ -659,47 +659,6 @@ default_return_url = "https://app.hyperswitch.io/"
 slack_invite_url = "https://join.slack.com/t/hyperswitch-io/shared_invite/zt-2awm23agh-p_G5xNpziv6yAiedTkkqLg"
 discord_invite_url = "https://discord.gg/wJZ7DVW8mm"
 
-# Cost-aware routing (see docs/cost_aware_routing/SPEC.md). Fees are in minor units / basis points.
-# Demo story, USD:
-#   pretendpay is the cheapest on paper but its success rate (0.80) is under the floor -> never first.
-#   fauxpay    2.5% + 10, but 3.2% + 10 for BINs starting with "5" (Mastercard).
-#   stripe_test 2.9% + 30, dropping to 2.2% + 30 from 1000.00 USD up.
-[cost_routing]
-enabled = true
-min_success_rate = 0.90
-default_success_rate = 0.95
-
-[cost_routing.success_rates]
-stripe_test = 0.97
-fauxpay = 0.96
-pretendpay = 0.80
-
-[[cost_routing.fee_rules]]
-connector = "pretendpay"
-percent_bps = 150
-
-[[cost_routing.fee_rules]]
-connector = "fauxpay"
-percent_bps = 250
-fixed_minor = 10
-
-[[cost_routing.fee_rules]]
-connector = "fauxpay"
-bin_prefix = "5"
-percent_bps = 320
-fixed_minor = 10
-
-[[cost_routing.fee_rules]]
-connector = "stripe_test"
-percent_bps = 290
-fixed_minor = 30
-
-[[cost_routing.fee_rules]]
-connector = "stripe_test"
-min_amount = 100000
-percent_bps = 220
-fixed_minor = 30
-
 [payouts]
 payout_eligibility = true
 

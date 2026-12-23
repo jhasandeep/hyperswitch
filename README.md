@@ -1,5 +1,3 @@
-> **This fork adds cost-aware routing** (cheapest connector per BIN/currency/amount above a success-rate floor). Start with [COST_ROUTING.md](COST_ROUTING.md) — tests in 30 s with `make cost-routing-test`, full demo with `make demo`. Trade-offs and known gaps: [DECISIONS.md](DECISIONS.md).
-
 <p align="center">
   <img src="./docs/imgs/hyperswitch-logo-dark.svg#gh-dark-mode-only" alt="Hyperswitch-Logo" width="40%" />
   <img src="./docs/imgs/hyperswitch-logo-light.svg#gh-light-mode-only" alt="Hyperswitch-Logo" width="40%" />

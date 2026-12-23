@@ -18,8 +18,6 @@ pub mod operations;
 pub mod session_token;
 
 pub mod client_session;
-#[cfg(feature = "v1")]
-pub mod cost_aware_routing;
 #[cfg(feature = "retry")]
 pub mod retry;
 pub mod routing;
@@ -13032,14 +13030,6 @@ where
                 .unwrap_or_else(|_| fallback_config.clone())
         }
         _ => connectors,
-    };
-
-    // Cost-aware ordering. An explicit straight-through instruction from the merchant is
-    // authoritative, so only re-order what the routing pipeline itself decided.
-    let final_connectors = if has_straight_through_routing {
-        final_connectors
-    } else {
-        cost_aware_routing::apply(&state.conf.cost_routing, &transaction_data, final_connectors)
     };
 
     core_routing::log_connectors("eligibility", &final_connectors);

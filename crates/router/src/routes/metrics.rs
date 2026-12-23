@@ -8,7 +8,6 @@ use router_env::{counter_metric, global_meter, histogram_metric_f64, metric_attr
 global_meter!(GLOBAL_METER, "ROUTER_API");
 
 counter_metric!(HEALTH_METRIC, GLOBAL_METER); // No. of health API hits
-counter_metric!(COST_ROUTING_DECISIONS, GLOBAL_METER); // Cost-aware routing decisions, by outcome and chosen connector
 counter_metric!(KV_MISS, GLOBAL_METER); // No. of KV misses
 counter_metric!(PREFERRED_CONNECTORS_UPDATE_FAILURES, GLOBAL_METER);
 // Client-authenticated requests supplying merchant-only fields.
