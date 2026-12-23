@@ -35,7 +35,7 @@ Expected output (thresholds in `[velocity_gate]` of `config/docker_compose.toml`
 | Scenario | Attempts | What the gate does |
 |---|---|---|
 | Same card | 1–3 | allowed |
-| | 4–5 | `card_burst` trips → **3DS forced** (`authentication_type=three_ds`, `requires_customer_action`) |
+| | 4–5 | `card_burst` trips → **3DS forced** (`authentication_type=three_ds`; the dummy connector approves without a real challenge) |
 | | 6 | `card_flood` trips → **blocked** (`PaymentBlockedError`, reason `VelocityLimitExceeded`) |
 | 7 different cards, one IP | 1–6 | allowed (each card is new) |
 | | 7 | `ip_spray` trips → **blocked** |

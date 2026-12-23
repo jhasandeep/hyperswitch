@@ -17,7 +17,7 @@ Decision logic lives in a new dependency-light crate `crates/velocity_gate` (pur
 Redis counters, apply the outcome (set 3DS / fail the attempt), log a trace, emit a metric.
 
 ## Signals (pseudonymised — nothing raw is ever stored or logged)
-- **card**: `payment_attempt.fingerprint_id` — Hyperswitch's per-merchant HMAC of the PAN. Never the PAN.
+- **card**: `payment_attempt.fingerprint_id` (Hyperswitch's per-merchant HMAC of the PAN) when the blocklist path set it, otherwise a local HMAC-SHA512 of the PAN keyed by the merchant's fingerprint secret. The PAN is never stored or logged.
 - **ip**: `browser_info.ip_address`, SHA-256'd before it is used in a key or a log line.
 - **device**: SHA-256 of `user_agent` + `device_model` + `os_type` + `os_version` — a coarse fingerprint
   (there is no true device id in the API); good enough to separate a botnet UA from a real one.

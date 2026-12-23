@@ -9,18 +9,15 @@ fixed window, evaluates a configurable rule table, and returns `allow`, `step_up
 `block` (reject with `VelocityLimitExceeded`, same path as blocklist rejects). The decision logic is a **pure crate**
 (`crates/velocity_gate`) with no I/O, so it is tested without Redis or a router: 19 tests.
 
-Every decision logs one `velocity_gate: decision` line with a JSON trace (rule, count, limit, action, degraded?) and bumps
-`VELOCITY_GATE_DECISIONS{outcome,rule}`. IPs/devices are SHA-256 hashed before they touch a Redis key or a log line; the
-PAN is never used — only Hyperswitch's existing per-merchant HMAC fingerprint.
+Every decision logs a JSON trace (rule, count, limit, action, degraded?) and bumps `VELOCITY_GATE_DECISIONS{outcome,rule}`.
+IPs/devices are SHA-256 hashed before they reach Redis or a log. Cards are identified by a per-merchant keyed HMAC, computed
+locally when the vault call gives none (the demo exposed this: card rules silently never fired). The PAN is never stored or logged.
 
-## Why this and not cost-aware routing
-I built cost-aware routing first (its tests and image build passed) and then switched to the fraud gate on request,
-replacing it on `main` (history kept; the very first attempt is on branch `attempt-1`). The fraud gate also has more
-real decisions to make � store outage, retries, spoofable signals � which is what the rubric's judgement items probe.
-
-**Overlap I'm aware of:** Hyperswitch already ships a `CardTestingGuard` (per-profile, counts *failures*, block-only). Mine
-counts all attempts, adds an IP/device dimension, has a step-up action, a rule table, a fail policy, retry de-duplication and
-a trace. It complements rather than replaces it.
+## Why this, and the overlap
+I built cost-aware routing first, then replaced it with the fraud gate (history kept; first attempt on branch `attempt-1`): it
+has more real decisions to make (store outage, retries, spoofable signals). Hyperswitch already ships a `CardTestingGuard`
+(per-profile, counts *failures*, block-only). Mine counts all attempts and adds IP/device, step-up, a rule table, a fail policy,
+retry de-duplication and a trace.
 
 ## Production-instinct choices
 - **Idempotent counting:** a per-attempt `SET NX` marker means a retried/replayed request reads counters without incrementing
@@ -52,10 +49,8 @@ Per-profile/per-merchant thresholds (global config only) · sliding-window count
 - `Cargo.lock` was patched by hand (same Windows limitation); CI's `--locked` build confirms it is valid.
 
 ## How the demo is verified
-`make demo` runs three scenarios (same card ×6; 7 cards from one IP; unrelated control) and **asserts** outcomes, exiting
-non-zero on any mismatch. Negative control: against an image *without* the gate it fails exactly where expected
-(run `51295639579`: "expected stepped_up but the gate did allowed"), so a pass can't be accidental. The result of the
-run against the gate image is recorded in `VELOCITY_GATE.md`.
+`make demo` asserts every outcome in three scenarios and exits non-zero on a mismatch. Against an image without the gate it
+fails as expected (run `51295639579`), so a pass is not accidental.
 
 ## With 4 more hours
 1. Sliding-window (or two-bucket) counters via one Lua script → closes the boundary burst and the marker race.

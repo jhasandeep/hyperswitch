@@ -73,10 +73,10 @@ pay() { # pay <label> <card_number> <client_ip>
     printf '%-44s -> BLOCKED  %s\n' "$label" "$(jq -r '.error.message' <<<"$resp")"
   elif [ "$(jq -r '.authentication_type' <<<"$resp")" = "three_ds" ]; then
     VERDICT=stepped_up
-    printf '%-44s -> %-26s 3ds=FORCED\n' "$label" "$(jq -r '.status' <<<"$resp")"
+    printf '%-44s -> %-26s 3ds=FORCED  connector=%s\n' "$label" "$(jq -r '.status' <<<"$resp")" "$(jq -r '.connector' <<<"$resp")"
   else
     VERDICT=allowed
-    printf '%-44s -> %-26s 3ds=no\n' "$label" "$(jq -r '.status' <<<"$resp")"
+    printf '%-44s -> %-26s 3ds=no      connector=%s\n' "$label" "$(jq -r '.status' <<<"$resp")" "$(jq -r '.connector' <<<"$resp")"
   fi
 }
 
@@ -101,34 +101,40 @@ done
 
 echo
 echo "==> Scenario 2: card testing - 7 different cards from one IP (ip_spray: >6 blocks)"
-# (The dummy connector only approves 4 test cards, so several of these are declined - realistic for card testing;
+# (The dummy connector only approves a few test cards, so several of these are declined - realistic for card testing;
 #  the gate counts attempts, not outcomes.)
 n=0
-for card in 4242424242424242 5555555555554444 378282246310005 6011111111111117 3530111333300000 5105105105105100 4012888888881881; do
+for card in 4242424242424242 4000056655665556 378282246310005 6011111111111117 3530111333300000 5105105105105100 4012888888881881; do
   n=$((n + 1)); pay "different card #$n from the same IP" "$card" "$IP_B"
   if [ "$n" -le 6 ]; then expect allowed; else expect blocked; fi
 done
 
 echo
 echo "==> Control: an unrelated card from an unrelated IP is untouched"
-pay "new card, new IP" 4000056655665556 "$IP_C"
+pay "new card, new IP" 5555555555554444 "$IP_C"
 expect allowed
 
 echo
-echo "==> decision traces from the router log (newest 6)"
+echo "==> why: decision traces from the router log (every step-up and block; observed/limit per rule)"
 TRACES=$($COMPOSE logs --no-log-prefix --since 10m hyperswitch-server 2>/dev/null \
-  | sed 's/\x1b\[[0-9;]*m//g' | grep "velocity_gate: decision" | tail -n 6 \
-  | while IFS= read -r line; do printf '%s\n' "${line#*\{}" | sed 's/^/{/' | jq -c '{attempt_id, outcome, trace: (.velocity_trace | fromjson? // .velocity_trace)}' 2>/dev/null || true; done || true)
+  | sed 's/\x1b\[[0-9;]*m//g' | grep "velocity_gate: decision" | grep -F "\"$MERCHANT_ID\"" \
+  | jq -Rr 'fromjson? | .extra
+      | (.velocity_trace | fromjson) as $t
+      | select($t.outcome != "allow")
+      | "\($t.outcome)\t\(.payment_id)\t" + ([$t.rules[]
+          | "\(.rule)[\(.dimensions | join("+"))]=\(.observed)/\(.max_attempts)\(if .tripped then " TRIPPED" else "" end)"]
+          | join("  "))' || true)
 if [ -n "$TRACES" ]; then
   echo "$TRACES"
 else
-  echo "(no 'velocity_gate: decision' lines found; is the router running the velocity-gate image? try: $COMPOSE logs hyperswitch-server | grep velocity_gate)"
+  echo "   !! no decision traces found; try: $COMPOSE logs hyperswitch-server | grep velocity_gate" >&2
+  FAILURES=$((FAILURES + 1))
 fi
 
 echo
 if [ "$FAILURES" -eq 0 ]; then
   echo "PASS: the gate behaved as specified in every scenario"
 else
-  echo "FAIL: $FAILURES payment(s) were not handled as specified" >&2
+  echo "FAIL: $FAILURES check(s) did not match the specification" >&2
   exit 1
 fi
