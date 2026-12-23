@@ -297,6 +297,7 @@ utoipa = { version = "4.2.3", features = [
 ] }
 uuid = { version = "1.20.0", features = ["v4"] }
 validator = "0.17.0"
+velocity_gate = { version = "0.1.0", path = "../velocity_gate" }
 x509-parser = "0.16.0"
 
 # First party crates

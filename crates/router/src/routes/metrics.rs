@@ -8,6 +8,7 @@ use router_env::{counter_metric, global_meter, histogram_metric_f64, metric_attr
 global_meter!(GLOBAL_METER, "ROUTER_API");
 
 counter_metric!(HEALTH_METRIC, GLOBAL_METER); // No. of health API hits
+counter_metric!(VELOCITY_GATE_DECISIONS, GLOBAL_METER); // Velocity gate verdicts, by outcome and first tripped rule
 counter_metric!(KV_MISS, GLOBAL_METER); // No. of KV misses
 counter_metric!(PREFERRED_CONNECTORS_UPDATE_FAILURES, GLOBAL_METER);
 // Client-authenticated requests supplying merchant-only fields.

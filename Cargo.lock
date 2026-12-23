@@ -8172,6 +8172,7 @@ dependencies = [
  "utoipa",
  "uuid",
  "validator",
+ "velocity_gate",
  "wiremock",
  "x509-parser",
 ]

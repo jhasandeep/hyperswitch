@@ -18,6 +18,8 @@ pub mod operations;
 pub mod session_token;
 
 pub mod client_session;
+#[cfg(feature = "v1")]
+pub mod velocity_guard;
 #[cfg(feature = "retry")]
 pub mod retry;
 pub mod routing;
@@ -7168,6 +7170,10 @@ where
         business_profile,
     )
     .await?;
+
+    // Velocity gate: step up to 3DS or block when (card, IP, device) attempt counts exceed the
+    // configured thresholds. Runs after the blocklist guard, which computes the card fingerprint.
+    velocity_guard::enforce::<F, D>(state, platform.get_processor(), payment_data).await?;
 
     apply_auto_fallback_capture_method(
         payment_data,

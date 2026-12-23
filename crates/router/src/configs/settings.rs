@@ -157,6 +157,8 @@ pub struct Settings<S: SecretState> {
     pub payout_method_filters: ConnectorFilters,
     pub l2_l3_data_config: L2L3DataConfig,
     pub debit_routing_config: DebitRoutingConfig,
+    /// Velocity-based fraud gate (step up / block on attempt-count thresholds); off unless enabled.
+    pub velocity_gate: velocity_gate::VelocityConfig,
     pub applepay_decrypt_keys: SecretStateContainer<ApplePayDecryptConfig, S>,
     pub paze_decrypt_keys: Option<SecretStateContainer<PazeDecryptConfig, S>>,
     pub google_pay_decrypt_keys: Option<SecretStateContainer<GooglePayDecryptConfig, S>>,
@@ -1750,6 +1752,9 @@ impl Settings<SecuredSecret> {
             .map_err(|err| ApplicationError::InvalidConfigurationValueError(err.to_string()))?;
 
         self.lock_settings.validate()?;
+        self.velocity_gate
+            .validate()
+            .map_err(|err| ApplicationError::InvalidConfigurationValueError(err.to_string()))?;
         self.events.validate()?;
 
         #[cfg(feature = "olap")]
