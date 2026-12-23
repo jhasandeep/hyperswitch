@@ -15,6 +15,7 @@ use crate::{
     core::errors::{self, RouterResult, StorageErrorExt},
     routes::{metrics, SessionState},
     types::{domain, storage},
+    utils::crypto::{self, SignMessage},
 };
 
 /// Value stored under the per-attempt marker key; only its existence matters.
@@ -38,7 +39,8 @@ where
         return Ok(());
     }
 
-    let signals = signals_for(payment_data.get_payment_attempt());
+    let card = card_signal::<F, D>(state, processor, payment_data).await;
+    let signals = signals_for(payment_data.get_payment_attempt(), card.as_deref());
     let plan = velocity_gate::plan(config, &signals);
     let counts = observe(state, config, &plan, payment_data.get_payment_attempt()).await;
     let decision = velocity_gate::evaluate(config, &plan, &counts);
@@ -55,9 +57,52 @@ where
     }
 }
 
-/// Pseudonymous signals for the attempt. The card signal is the existing PAN fingerprint (computed
-/// by the blocklist guard just before this runs); the raw card number is never touched here.
-fn signals_for(attempt: &storage::PaymentAttempt) -> Signals {
+/// Pseudonymous card signal: the PAN fingerprint when the blocklist path already computed one,
+/// otherwise a local keyed hash.
+///
+/// The blocklist fingerprint is produced by a call to the card vault, which fails or is mocked in
+/// many deployments (and `POST /payments` with `confirm=true` can skip it), and without a card
+/// signal every per-card rule would be silently skipped. So when it is absent we compute an
+/// HMAC-SHA512 of the card number keyed by the merchant's fingerprint secret (the same primitive
+/// the card-testing guard uses). The PAN itself is never logged or stored; only the digest is.
+async fn card_signal<F, D>(
+    state: &SessionState,
+    processor: &domain::Processor,
+    payment_data: &D,
+) -> Option<String>
+where
+    F: Send + Clone + Sync,
+    D: OperationSessionGetters<F> + Send + Sync,
+{
+    if let Some(existing) = payment_data.get_payment_attempt().fingerprint_id.clone() {
+        return Some(existing);
+    }
+    let domain::PaymentMethodData::Card(card) = payment_data.get_payment_method_data()? else {
+        return None;
+    };
+    let secret =
+        match crate::core::utils::get_merchant_fingerprint_secret(state, processor.get_account())
+            .await
+        {
+            Ok(secret) => secret,
+            Err(error) => {
+                logger::warn!(?error, "velocity_gate: no fingerprint secret, card rules skipped");
+                return None;
+            }
+        };
+    match crypto::HmacSha512.sign_message(secret.as_bytes(), card.card_number.get_card_no().as_bytes())
+    {
+        Ok(digest) => Some(hex::encode(digest)),
+        Err(error) => {
+            logger::warn!(?error, "velocity_gate: card hash failed, card rules skipped");
+            None
+        }
+    }
+}
+
+/// Pseudonymous signals for the attempt: the card digest from [`card_signal`], plus hashed
+/// client IP / device taken from the request's `browser_info`.
+fn signals_for(attempt: &storage::PaymentAttempt, card: Option<&str>) -> Signals {
     let browser_field = |name: &str| {
         attempt
             .browser_info
@@ -66,7 +111,7 @@ fn signals_for(attempt: &storage::PaymentAttempt) -> Signals {
             .and_then(serde_json::Value::as_str)
     };
     Signals::new(
-        attempt.fingerprint_id.as_deref(),
+        card,
         browser_field("ip_address"),
         DeviceParts {
             user_agent: browser_field("user_agent"),
