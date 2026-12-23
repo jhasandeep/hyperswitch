@@ -24,7 +24,7 @@ jobs:
         if: always()
         run: |
           docker compose -f docker-compose.yml -f docker-compose.cost-routing.yml logs --no-log-prefix hyperswitch-server 2>&1 \
-            | sed 's/\x1b\[[0-9;]*m//g' | grep -E "cost_routing|panicked|ERROR" | tail -40 | tee router-excerpt.txt
+            | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-500 | tail -60 | tee router-excerpt.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

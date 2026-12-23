@@ -23,7 +23,7 @@ api() { # api <METHOD> <PATH> <API_KEY> [JSON_BODY]
 }
 
 echo "==> waiting for router at $HS_URL"
-for _ in $(seq 1 60); do
+for _ in $(seq 1 150); do
   curl -sf "$HS_URL/health" >/dev/null && break
   sleep 2
 done
