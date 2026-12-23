@@ -1,0 +1,35 @@
+name: cost-routing-demo
+
+# Runs the exact README path (`make demo`) on a clean Linux runner and keeps the output as evidence.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: make demo
+        run: |
+          set -o pipefail
+          make demo 2>&1 | tee demo-output.txt
+      - name: migration runner log
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.cost-routing.yml logs --no-log-prefix superposition-init superposition 2>&1 | tail -80 | tee migration-output.txt
+      - name: router log excerpt
+        if: always()
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.cost-routing.yml logs --no-log-prefix hyperswitch-server 2>&1 \
+            | sed 's/\x1b\[[0-9;]*m//g' | grep -E "cost_routing|panicked|ERROR" | tail -40 | tee router-excerpt.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-output
+          path: |
+            demo-output.txt
+            router-excerpt.txt
+            migration-output.txt

@@ -1,0 +1,25 @@
+# Overlay for docker-compose.yml: run the router built from this fork (cost-aware routing + the
+# dummy test connectors) instead of the upstream image. The image is built and published by
+# .github/workflows/cost-routing.yml; build it yourself with `make demo-build`.
+services:
+  hyperswitch-server:
+    image: ${COST_ROUTING_IMAGE:-ghcr.io/jhasandeep/hyperswitch-cost-routing:latest}
+    pull_policy: ${COST_ROUTING_PULL_POLICY:-always}
+
+  # Workaround for an upstream bug at this commit: seed_superposition.sh uses bash-only
+  # `for ((...))` loops but the container runs it with Alpine's `sh` ("bad for loop variable").
+  superposition-init:
+    command: sh -c "apk add --no-cache bash curl jq yq && bash /seed_superposition.sh"
+
+  # Upstream's migration_runner installs `just`, then runs diesel with diesel.toml, whose
+  # print_schema step needs a `patch` binary the slim image lacks, so it exits 1 *after* the
+  # migrations were applied. Run the same migrations from a directory without diesel.toml
+  # (nothing to dump; the router does not need schema.rs at runtime).
+  migration_runner:
+    working_dir: /tmp
+    command: >
+      bash -c "set -ex;
+      apt-get update && apt-get install -y curl xz-utils libpq5 ca-certificates &&
+      curl --proto '=https' --tlsv1.2 -LsSf https://github.com/diesel-rs/diesel/releases/download/v2.3.5/diesel_cli-installer.sh | bash &&
+      export PATH=\"$${PATH}:$${HOME}/.cargo/bin\" &&
+      diesel migration --database-url \"$${DATABASE_URL}\" run --migration-dir /app/migrations"

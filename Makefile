@@ -121,3 +121,29 @@ precommit : fmt clippy test
 
 hack:
 	cargo hack check --workspace --each-feature --all-targets --exclude-features 'v2 payment_v2'
+
+#
+# = Cost-aware routing (see COST_ROUTING.md)
+#
+
+COST_COMPOSE := docker compose -f docker-compose.yml -f docker-compose.cost-routing.yml
+COST_SERVICES := pg redis-standalone migration_runner superposition superposition-init hyperswitch-server
+
+.PHONY : cost-routing-test demo demo-build demo-down
+
+# Unit + behaviour tests for the routing logic. Needs only a Rust toolchain, no Docker.
+cost-routing-test:
+	cargo test -p cost_routing
+
+# Start the stack with the prebuilt fork image and send demo payments.
+demo:
+	$(COST_COMPOSE) up -d $(COST_SERVICES)
+	./scripts/cost_routing_demo.sh
+
+# Same as `demo`, but build the router image from this checkout first (slow: 30+ min cold).
+demo-build:
+	docker build -t hyperswitch-router:cost-routing --build-arg EXTRA_FEATURES="--features common_default,redis-rs" --build-arg CARGO_BUILD_PROFILE=dev .
+	COST_ROUTING_IMAGE=hyperswitch-router:cost-routing COST_ROUTING_PULL_POLICY=never $(MAKE) demo
+
+demo-down:
+	$(COST_COMPOSE) down -v
