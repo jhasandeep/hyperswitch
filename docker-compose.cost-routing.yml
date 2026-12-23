@@ -6,6 +6,11 @@ services:
     image: ${COST_ROUTING_IMAGE:-ghcr.io/jhasandeep/hyperswitch-router:cost-routing}
     pull_policy: ${COST_ROUTING_PULL_POLICY:-always}
 
+  # Upstream bug at this commit: seed_superposition.sh uses bash-only `for ((...))` loops but the
+  # container runs it with Alpine's `sh`, which fails with "bad for loop variable".
+  superposition-init:
+    command: sh -c "apk add --no-cache bash curl jq yq && bash /seed_superposition.sh"
+
   # Upstream's migration_runner installs `just` from just.systems and fails silently in some
   # environments. This runs the same diesel command (`just migrate`) directly, verbosely.
   migration_runner:
