@@ -1,0 +1,16 @@
+[package]
+name = "cost_routing"
+description = "Cost-aware connector ordering: cheapest connector per (BIN, currency, amount) above a success-rate floor"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { version = "1.0.219", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = { version = "1.0.140" }
+
+[lints]
+workspace = true
