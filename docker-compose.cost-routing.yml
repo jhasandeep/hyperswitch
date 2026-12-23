@@ -5,3 +5,13 @@ services:
   hyperswitch-server:
     image: ${COST_ROUTING_IMAGE:-ghcr.io/jhasandeep/hyperswitch-router:cost-routing}
     pull_policy: ${COST_ROUTING_PULL_POLICY:-always}
+
+  # Upstream's migration_runner installs `just` from just.systems and fails silently in some
+  # environments. This runs the same diesel command (`just migrate`) directly, verbosely.
+  migration_runner:
+    command: >
+      bash -c "set -ex;
+      apt-get update && apt-get install -y curl xz-utils libpq5 ca-certificates &&
+      curl --proto '=https' --tlsv1.2 -LsSf https://github.com/diesel-rs/diesel/releases/download/v2.3.5/diesel_cli-installer.sh | bash &&
+      export PATH=\"$${PATH}:$${HOME}/.cargo/bin\" &&
+      diesel migration --database-url \"$${DATABASE_URL}\" run --migration-dir /app/migrations --config-file /app/diesel.toml"
