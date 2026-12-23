@@ -15,11 +15,15 @@ services:
   # print_schema step needs a `patch` binary the slim image lacks, so it exits 1 *after* the
   # migrations were applied. Run the same migrations from a directory without diesel.toml
   # (nothing to dump; the router does not need schema.rs at runtime).
+  # Then apply .github/data/seeds/*.sql, exactly as upstream CI does: the router refuses to start
+  # without the `payment_callback` / `connector_webhook_token` config rows, and upstream's compose
+  # file never inserts them.
   migration_runner:
     working_dir: /tmp
     command: >
       bash -c "set -ex;
-      apt-get update && apt-get install -y curl xz-utils libpq5 ca-certificates &&
+      apt-get update && apt-get install -y curl xz-utils libpq5 ca-certificates postgresql-client &&
       curl --proto '=https' --tlsv1.2 -LsSf https://github.com/diesel-rs/diesel/releases/download/v2.3.5/diesel_cli-installer.sh | bash &&
       export PATH=\"$${PATH}:$${HOME}/.cargo/bin\" &&
-      diesel migration --database-url \"$${DATABASE_URL}\" run --migration-dir /app/migrations"
+      diesel migration --database-url \"$${DATABASE_URL}\" run --migration-dir /app/migrations &&
+      for seed in /app/.github/data/seeds/*.sql; do psql \"$${DATABASE_URL}\" -v ON_ERROR_STOP=1 -f \"$${seed}\"; done"
