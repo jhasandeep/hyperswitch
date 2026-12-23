@@ -17,6 +17,9 @@ jobs:
         run: |
           set -o pipefail
           make demo 2>&1 | tee demo-output.txt
+      - name: migration runner log
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.cost-routing.yml logs --no-log-prefix migration_runner 2>&1 | tail -60 | tee migration-output.txt
       - name: router log excerpt
         if: always()
         run: |
@@ -29,3 +32,4 @@ jobs:
           path: |
             demo-output.txt
             router-excerpt.txt
+            migration-output.txt
