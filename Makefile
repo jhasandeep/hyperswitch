@@ -138,7 +138,7 @@ cost-routing-test:
 # Start the stack with the prebuilt fork image and send demo payments.
 demo:
 	$(COST_COMPOSE) up -d $(COST_SERVICES)
-	./scripts/cost_routing_demo.sh
+	bash ./scripts/cost_routing_demo.sh
 
 # Same as `demo`, but build the router image from this checkout first (slow: 30+ min cold).
 demo-build:
