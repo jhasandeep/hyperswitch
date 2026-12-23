@@ -17,9 +17,12 @@ for tool in curl jq; do
   command -v "$tool" >/dev/null || { echo "missing prerequisite: $tool" >&2; exit 1; }
 done
 
-api() { # api <METHOD> <PATH> <API_KEY> [JSON_BODY]  (fails on HTTP errors)
-  local method="$1" path="$2" key="$3" body="${4:-}"
-  local args=(-sS --fail-with-body -X "$method" "$HS_URL$path" -H "api-key: $key" -H "Content-Type: application/json")
+# Admin routes (create merchant / api key) read `Authorization: admin-api-key=<key>`; merchant routes use `api-key:`.
+ADMIN_AUTH="admin-api-key=$ADMIN_KEY"
+api() { # api <METHOD> <PATH> <API_KEY | $ADMIN_AUTH> [JSON_BODY]  (fails on HTTP errors)
+  local method="$1" path="$2" key="$3" body="${4:-}" hdr
+  if [ "$key" = "$ADMIN_AUTH" ]; then hdr="Authorization: $key"; else hdr="api-key: $key"; fi
+  local args=(-sS --fail-with-body -X "$method" "$HS_URL$path" -H "$hdr" -H "Content-Type: application/json")
   [ -n "$body" ] && args+=(-d "$body")
   curl "${args[@]}"
 }
@@ -32,12 +35,12 @@ done
 curl -sf "$HS_URL/health" >/dev/null || { echo "router did not become healthy" >&2; exit 1; }
 
 echo "==> creating merchant $MERCHANT_ID with a dummy connector"
-api POST /accounts "$ADMIN_KEY" "{
+api POST /accounts "$ADMIN_AUTH" "{
   \"merchant_id\": \"$MERCHANT_ID\", \"merchant_name\": \"Velocity Gate Demo\",
   \"return_url\": \"https://example.com\",
   \"primary_business_details\": [{\"country\": \"US\", \"business\": \"default\"}]
 }" >/dev/null
-API_KEY=$(api POST "/api_keys/$MERCHANT_ID" "$ADMIN_KEY" \
+API_KEY=$(api POST "/api_keys/$MERCHANT_ID" "$ADMIN_AUTH" \
   '{"name":"velocity demo","description":"velocity gate demo","expiration":"never"}' | jq -r '.api_key')
 PROFILE_ID=$(api GET "/account/$MERCHANT_ID/business_profile" "$API_KEY" | jq -r 'if type=="array" then .[0].profile_id else .profile_id end')
 [ -n "$API_KEY" ] && [ -n "$PROFILE_ID" ] || { echo "could not obtain api key / profile" >&2; exit 1; }
