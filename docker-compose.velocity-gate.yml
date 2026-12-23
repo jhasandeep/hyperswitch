@@ -5,6 +5,13 @@ services:
   hyperswitch-server:
     image: ${VELOCITY_GATE_IMAGE:-ghcr.io/jhasandeep/hyperswitch-velocity-gate:latest}
     pull_policy: ${VELOCITY_GATE_PULL_POLICY:-always}
+    # The published image is a *debug* build (release/LTO builds get OOM-killed on free CI runners).
+    # Debug builds keep huge unoptimised async frames, and the payments flow overflows the default 2 MiB
+    # worker-thread stack ("thread 'actix-server worker' has overflowed its stack"). The Dockerfile uses
+    # 6 MiB for optimised builds; upstream's own debug-build CI uses up to 128 MiB. Only touched pages
+    # are committed, so this costs nothing at idle.
+    environment:
+      RUST_MIN_STACK: "134217728"
 
   # Workaround for an upstream bug at this commit: seed_superposition.sh uses bash-only
   # `for ((...))` loops but the container runs it with Alpine's `sh` ("bad for loop variable").
