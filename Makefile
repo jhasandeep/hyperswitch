@@ -143,7 +143,7 @@ demo:
 
 # Same as `demo`, but build the router image from this checkout first (slow: 30+ min cold).
 demo-build:
-	docker build -t hyperswitch-router:cost-routing --build-arg EXTRA_FEATURES="--features common_default,redis-rs" .
+	docker build -t hyperswitch-router:cost-routing --build-arg EXTRA_FEATURES="--features common_default,redis-rs" --build-arg CARGO_BUILD_PROFILE=release-fast .
 	COST_ROUTING_IMAGE=hyperswitch-router:cost-routing COST_ROUTING_PULL_POLICY=never $(MAKE) demo
 
 demo-down:

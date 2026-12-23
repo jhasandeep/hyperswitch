@@ -53,6 +53,7 @@ jobs:
           tags: ghcr.io/${{ github.repository_owner }}/hyperswitch-router:cost-routing
           build-args: |
             EXTRA_FEATURES=--features common_default,redis-rs
+            CARGO_BUILD_PROFILE=release-fast
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha
