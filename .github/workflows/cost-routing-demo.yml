@@ -19,7 +19,7 @@ jobs:
           make demo 2>&1 | tee demo-output.txt
       - name: migration runner log
         if: always()
-        run: docker compose -f docker-compose.yml -f docker-compose.cost-routing.yml logs --no-log-prefix migration_runner 2>&1 | tail -60 | tee migration-output.txt
+        run: docker compose -f docker-compose.yml -f docker-compose.cost-routing.yml logs --no-log-prefix migration_runner superposition-init 2>&1 | tail -80 | tee migration-output.txt
       - name: router log excerpt
         if: always()
         run: |
