@@ -1,3 +1,5 @@
+> **This fork adds a velocity-based fraud gate** (step up to 3DS or block when card/IP/device attempt counts exceed thresholds). Start with [VELOCITY_GATE.md](VELOCITY_GATE.md) — tests in 30 s with `make velocity-gate-test`, full demo with `make demo`. Trade-offs and known gaps: [DECISIONS.md](DECISIONS.md).
+
 <p align="center">
   <img src="./docs/imgs/hyperswitch-logo-dark.svg#gh-dark-mode-only" alt="Hyperswitch-Logo" width="40%" />
   <img src="./docs/imgs/hyperswitch-logo-light.svg#gh-light-mode-only" alt="Hyperswitch-Logo" width="40%" />

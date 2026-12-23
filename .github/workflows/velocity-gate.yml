@@ -1,10 +1,10 @@
-name: cost-routing
+name: velocity-gate
 
-# Verifies the cost-aware routing fork and publishes the demo router image used by `make demo`.
+# Verifies the velocity-gate fork and publishes the demo router image used by `make demo`.
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "Dockerfile", ".github/workflows/cost-routing.yml"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "Dockerfile", ".github/workflows/velocity-gate.yml"]
   workflow_dispatch:
 
 permissions:
@@ -17,12 +17,12 @@ env:
 
 jobs:
   test:
-    name: cost_routing tests
+    name: velocity_gate tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test -p cost_routing --locked
+      - run: cargo test -p velocity_gate --locked
 
   check-router:
     name: router type-check (default features = v1)
@@ -51,7 +51,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/hyperswitch-cost-routing:latest
+          tags: ghcr.io/${{ github.repository_owner }}/hyperswitch-velocity-gate:latest
           build-args: |
             EXTRA_FEATURES=--features common_default,redis-rs
             CARGO_BUILD_PROFILE=dev

@@ -1,10 +1,10 @@
-# Overlay for docker-compose.yml: run the router built from this fork (cost-aware routing + the
+# Overlay for docker-compose.yml: run the router built from this fork (velocity-based fraud gate + the
 # dummy test connectors) instead of the upstream image. The image is built and published by
-# .github/workflows/cost-routing.yml; build it yourself with `make demo-build`.
+# .github/workflows/velocity-gate.yml; build it yourself with `make demo-build`.
 services:
   hyperswitch-server:
-    image: ${COST_ROUTING_IMAGE:-ghcr.io/jhasandeep/hyperswitch-cost-routing:latest}
-    pull_policy: ${COST_ROUTING_PULL_POLICY:-always}
+    image: ${VELOCITY_GATE_IMAGE:-ghcr.io/jhasandeep/hyperswitch-velocity-gate:latest}
+    pull_policy: ${VELOCITY_GATE_PULL_POLICY:-always}
 
   # Workaround for an upstream bug at this commit: seed_superposition.sh uses bash-only
   # `for ((...))` loops but the container runs it with Alpine's `sh` ("bad for loop variable").

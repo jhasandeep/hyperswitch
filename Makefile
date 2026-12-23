@@ -121,3 +121,30 @@ precommit : fmt clippy test
 
 hack:
 	cargo hack check --workspace --each-feature --all-targets --exclude-features 'v2 payment_v2'
+
+
+#
+# = Velocity-based fraud gate (see VELOCITY_GATE.md)
+#
+
+VG_COMPOSE := docker compose -f docker-compose.yml -f docker-compose.velocity-gate.yml
+VG_SERVICES := pg redis-standalone migration_runner superposition superposition-init hyperswitch-server
+
+.PHONY : velocity-gate-test demo demo-build demo-down
+
+# Unit + behaviour tests for the gate logic. Needs only a Rust toolchain, no Docker.
+velocity-gate-test:
+	cargo test -p velocity_gate
+
+# Start the stack with the prebuilt fork image and run the demo scenarios.
+demo:
+	$(VG_COMPOSE) up -d $(VG_SERVICES)
+	bash ./scripts/velocity_gate_demo.sh
+
+# Same as `demo`, but build the router image from this checkout first (slow: 30+ min cold).
+demo-build:
+	docker build -t hyperswitch-velocity-gate:local --build-arg EXTRA_FEATURES="--features common_default,redis-rs" --build-arg CARGO_BUILD_PROFILE=dev .
+	VELOCITY_GATE_IMAGE=hyperswitch-velocity-gate:local VELOCITY_GATE_PULL_POLICY=never $(MAKE) demo
+
+demo-down:
+	$(VG_COMPOSE) down -v

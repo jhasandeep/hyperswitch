@@ -659,6 +659,36 @@ default_return_url = "https://app.hyperswitch.io/"
 slack_invite_url = "https://join.slack.com/t/hyperswitch-io/shared_invite/zt-2awm23agh-p_G5xNpziv6yAiedTkkqLg"
 discord_invite_url = "https://discord.gg/wJZ7DVW8mm"
 
+# Velocity-based fraud gate (see docs/velocity_gate/SPEC.md). Thresholds are deliberately tiny so the
+# demo trips them with a handful of payments; the window is 5 minutes.
+#   card_burst  : same card, 4th attempt  -> step up to 3-D Secure
+#   card_flood  : same card, 6th attempt  -> block
+#   ip_spray    : same IP,   7th attempt  -> block (card testing: many cards from one source)
+[velocity_gate]
+enabled = true
+on_store_error = "allow"   # allow = fail open if Redis is down; step_up | block = fail closed
+
+[[velocity_gate.rules]]
+name = "card_burst"
+dimensions = ["card"]
+window_secs = 300
+max_attempts = 3
+action = "step_up"
+
+[[velocity_gate.rules]]
+name = "card_flood"
+dimensions = ["card"]
+window_secs = 300
+max_attempts = 5
+action = "block"
+
+[[velocity_gate.rules]]
+name = "ip_spray"
+dimensions = ["ip"]
+window_secs = 300
+max_attempts = 6
+action = "block"
+
 [payouts]
 payout_eligibility = true
 

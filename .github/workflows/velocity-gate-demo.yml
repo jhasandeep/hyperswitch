@@ -1,4 +1,4 @@
-name: cost-routing-demo
+name: velocity-gate-demo
 
 # Runs the exact README path (`make demo`) on a clean Linux runner and keeps the output as evidence.
 on:
@@ -19,11 +19,11 @@ jobs:
           make demo 2>&1 | tee demo-output.txt
       - name: migration runner log
         if: always()
-        run: docker compose -f docker-compose.yml -f docker-compose.cost-routing.yml logs --no-log-prefix superposition-init superposition 2>&1 | tail -80 | tee migration-output.txt
+        run: docker compose -f docker-compose.yml -f docker-compose.velocity-gate.yml logs --no-log-prefix superposition-init superposition 2>&1 | tail -80 | tee migration-output.txt
       - name: router log excerpt
         if: always()
         run: |
-          docker compose -f docker-compose.yml -f docker-compose.cost-routing.yml logs --no-log-prefix hyperswitch-server 2>&1 \
+          docker compose -f docker-compose.yml -f docker-compose.velocity-gate.yml logs --no-log-prefix hyperswitch-server 2>&1 \
             | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-500 | tail -60 | tee router-excerpt.txt
       - uses: actions/upload-artifact@v4
         if: always()
