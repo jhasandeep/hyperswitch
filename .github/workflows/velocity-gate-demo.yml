@@ -3,6 +3,11 @@ name: velocity-gate-demo
 # Runs the exact README path (`make demo`) on a clean Linux runner and keeps the output as evidence.
 on:
   workflow_dispatch:
+    inputs:
+      image:
+        description: "Router image override (blank = the published velocity-gate image). Used to smoke-test the compose stack with another build."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -14,6 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: make demo
+        env:
+          VELOCITY_GATE_IMAGE: ${{ inputs.image }}
         run: |
           set -o pipefail
           make demo 2>&1 | tee demo-output.txt
